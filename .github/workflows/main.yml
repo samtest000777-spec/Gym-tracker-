@@ -48,7 +48,8 @@ jobs:
           PROJECT_DIR=$(find extracted -name package.json -printf '%h\n' | head -n 1)
           cd "$PROJECT_DIR"
 
-          npm install
+                    npm install
+          npm pkg set scripts.build="vite build"
           npm run build
           npx cap add android
           npx capacitor-assets generate --android
