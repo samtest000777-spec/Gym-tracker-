@@ -40,22 +40,31 @@ jobs:
         run: |
           set -e
 
+          echo "Searching for Gym Tracker source ZIP..."
+
           ZIP_FILE=$(find . -type f -iname 'gym-tracker-android-apk-source*.zip' -print -quit)
 
           if [ -z "$ZIP_FILE" ]; then
             echo "Project ZIP not found!"
+            echo "Files in repository:"
+            find . -maxdepth 4 -type f | sort | head -200
             exit 1
           fi
 
-          mkdir extracted
+          echo "Using archive: $ZIP_FILE"
+
+          mkdir -p extracted
           unzip -q "$ZIP_FILE" -d extracted
 
-          PROJECT_DIR=$(find extracted -name package.json -printf '%h\n' | head -n 1)
+          PROJECT_DIR=$(find extracted -type f -name package.json -printf '%h\n' | head -n 1)
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "package.json not found!"
+            echo "package.json not found in archive!"
+            find extracted -maxdepth 5 -type f | sort | head -200
             exit 1
           fi
+
+          echo "Project directory: $PROJECT_DIR"
 
           cd "$PROJECT_DIR"
 
@@ -65,12 +74,18 @@ jobs:
 
           npx cap add android
 
+          if [ ! -f scripts/patch-android-manifest.py ]; then
+            echo "Required Android manifest patch script not found!"
+            exit 1
+          fi
+
           python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
 
           npx capacitor-assets generate --android
           npx cap sync android
 
           cd android
+
           chmod +x gradlew
           ./gradlew assembleDebug
 
