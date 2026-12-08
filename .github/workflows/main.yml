@@ -51,7 +51,7 @@ jobs:
                     npm install
           npm pkg set scripts.build="vite build"
           npm run build
-          npx cap add android
+          python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
           npx capacitor-assets generate --android
           npx cap sync android
 
