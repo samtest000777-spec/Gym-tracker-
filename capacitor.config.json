@@ -1,0 +1,7 @@
+{
+  "appId": "com.gymtracker.app",
+  "appName": "Gym Tracker",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": { "androidScheme": "https" }
+}
