@@ -1,0 +1,84 @@
+
+name: Build Gym Tracker APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Extract project and build APK
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -e
+
+          ZIP_FILE=$(find . -maxdepth 1 -name 'gym-tracker-android-apk-source-fixed.zip' -print -quit)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Project ZIP not found!"
+            exit 1
+          fi
+
+          mkdir extracted
+          unzip -q "$ZIP_FILE" -d extracted
+
+          PROJECT_DIR=$(find extracted -name package.json -printf '%h\n' | head -n 1)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "package.json not found!"
+            exit 1
+          fi
+
+          cd "$PROJECT_DIR"
+
+          npm install
+          npm pkg set scripts.build="vite build"
+          npm run build
+
+          npx cap add android
+
+          python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+
+          npx capacitor-assets generate --android
+          npx cap sync android
+
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/gym-tracker.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gym-tracker-apk
+          path: gym-tracker.apk
+          
