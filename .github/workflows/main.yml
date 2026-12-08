@@ -40,7 +40,7 @@ jobs:
         run: |
           set -e
 
-          ZIP_FILE=$(find . -maxdepth 1 -name 'gym-tracker-android-apk-source-fixed.zip' -print -quit)
+          ZIP_FILE=$(find . -type f -iname 'gym-tracker-android-apk-source*.zip' -print -quit)
 
           if [ -z "$ZIP_FILE" ]; then
             echo "Project ZIP not found!"
